@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>員工教育訓練簽到與測驗系統</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f5f3ee;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1efe9;
+      --primary: #234743;
+      --primary-hover: #193532;
+      --accent: #2f6b64;
+      --accent-hover: #23524c;
+      --accent-light: #e5f0ee;
+      --text-main: #1f2b29;
+      --text-muted: #667370;
+      --border: #dfd9ce;
+      --success: #2a7554;
+      --warning: #b87324;
+      --danger: #b54545;
+      --radius: 14px;
+      --shadow: 0 2px 12px rgba(31, 43, 41, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .brand-title h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .brand-title p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .zone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-light);
+      color: var(--primary);
+      border: 1px solid #c9deda;
+    }
+    .zone-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled {
+      background: #aab7b5;
+      cursor: not-allowed;
+    }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text-main); }
+    .btn-outline:hover { background: var(--bg-subtle); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 0.84rem; border-radius: 8px; }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 28px auto;
+      padding: 0 18px;
+      flex: 1;
+    }
+    .container.admin-wide {
+      max-width: 1040px;
+    }
+
+    /* 四步驟進度條 */
+    .stepper-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 32px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 2;
+      flex: 1;
+      position: relative;
+    }
+    .step-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 17px;
+      left: 58%;
+      width: 84%;
+      height: 2px;
+      background: #e3dfd6;
+      z-index: -1;
+    }
+    .step-item.done:not(:last-child)::after {
+      background: var(--primary);
+    }
+    .step-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #eae6dd;
+      color: #7d8785;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .step-item.active .step-circle,
+    .step-item.done .step-circle {
+      background: var(--primary);
+      color: #fff;
+    }
+    .step-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .step-item.active .step-label {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* 步驟主卡片 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .step-pill {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .step-heading {
+      margin: 0 0 6px 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .step-desc {
+      margin: 0 0 22px 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* 場次選擇卡片列表 */
+    .session-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .session-option-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      background: #fdfcfa;
+    }
+    .session-option-card:hover {
+      border-color: var(--accent);
+      background: #f8fbfa;
+    }
+    .session-option-card.selected {
+      border-color: var(--primary);
+      background: #f2f8f7;
+      box-shadow: 0 0 0 3px rgba(35, 71, 67, 0.1);
+    }
+    .session-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .badge-open {
+      background: var(--accent-light);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .badge-no-quiz {
+      background: #eef3f7;
+      color: #355873;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .session-date-text {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .session-title-text {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .session-sub-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .radio-ring {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #b8c2c0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .session-option-card.selected .radio-ring {
+      border-color: var(--primary);
+    }
+    .session-option-card.selected .radio-ring::after {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .step-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .step-footer.end-only {
+      justify-content: flex-end;
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    input[type="text"], input[type="password"], input[type="date"], select, textarea {
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fcfbf9;
+      color: var(--text-main);
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    /* 視覺化題目編輯器（免寫 JSON） */
+    .q-builder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .q-builder-card {
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .q-builder-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .q-builder-badge {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+    .opt-builder-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .opt-builder-row input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .opt-builder-row input[type="text"] {
+      flex: 1;
+      padding: 8px 11px;
+      font-size: 0.92rem;
+    }
+    .opt-correct-tag {
+      font-size: 0.78rem;
+      color: var(--success);
+      font-weight: 600;
+      min-width: 56px;
+    }
+
+    /* Quiz styles */
+    .quiz-item {
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .quiz-q {
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .quiz-opt:hover { background: var(--bg-subtle); }
+
+    /* Admin Tabs & Tables */
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--bg-subtle);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: var(--bg-subtle);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .status-synced { background: #e3f3ec; color: var(--success); }
+    .status-pending { background: #fdf0e1; color: var(--warning); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: #f5f3ee;
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-admin-footer {
+      background: #ece8df;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6
